@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f4f6fb">
+    <title>ETF Lens | ETF 비교</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <main class="page-shell">
+      <header class="page-header">
+        <a class="brand" href="/" aria-label="ETF Lens 홈">ETF <span>Lens</span></a>
+        <span class="version-tag">V1 · 정량 비교</span>
+      </header>
+
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow">국내주식 ETF 비교</p>
+        <h1 id="page-title">내 조건에 맞는 ETF 후보를 비교하세요</h1>
+        <p class="intro-copy">국내주식 ETF의 기준일 자료와 정량지표를 같은 기준으로 비교합니다. 결과는 투자 적합성이나 수익을 보장하지 않습니다.</p>
+      </section>
+
+      <section class="form-card" aria-labelledby="form-title">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">조건 입력</p>
+            <h2 id="form-title">추천 조건</h2>
+          </div>
+          <span class="required-note">모든 항목 필수</span>
+        </div>
+
+        <form id="recommendation-form" novalidate>
+          <label class="field" for="investment-amount">
+            <span class="field-label">투자금</span>
+            <span class="input-wrap amount-wrap">
+              <input id="investment-amount" name="investment_amount" type="number" inputmode="numeric" min="1" step="1" placeholder="예: 1000000" required>
+              <span class="unit">원</span>
+            </span>
+            <span class="field-help">양의 정수 금액을 입력하세요.</span>
+          </label>
+
+          <label class="field" for="investment-period-id">
+            <span class="field-label">투자기간</span>
+            <select id="investment-period-id" name="investment_period_id" required>
+              <option value="">기간을 선택하세요</option>
+            </select>
+          </label>
+
+          <label class="field" for="theme-id">
+            <span class="field-label">산업/테마</span>
+            <select id="theme-id" name="theme_id" required>
+              <option value="">산업/테마를 선택하세요</option>
+            </select>
+          </label>
+
+          <label class="field" for="risk-profile-id">
+            <span class="field-label">투자성향</span>
+            <select id="risk-profile-id" name="risk_profile_id" required>
+              <option value="">투자성향을 선택하세요</option>
+            </select>
+          </label>
+
+          <p class="catalog-note">예산은 KRX 기준일 종가의 1좌 가격으로 비교합니다. 수수료·세금·장중 가격은 포함하지 않습니다.</p>
+          <button id="submit-button" class="submit-button" type="submit" disabled>
+            ETF 후보 비교하기
+            <span aria-hidden="true">→</span>
+          </button>
+        </form>
+
+        <div id="status-message" class="status-message" role="status" aria-live="polite" hidden></div>
+      </section>
+
+      <section id="results-section" class="results-section" aria-live="polite" hidden>
+        <div id="result-summary" class="result-summary"></div>
+        <div id="candidate-list" class="candidate-list"></div>
+      </section>
+
+      <footer class="page-footer">
+        <span>ETF Lens</span>
+        <span>KRX 정량자료 기반 · 투자 조언이 아닙니다</span>
+      </footer>
+    </main>
+  </body>
+</html>
