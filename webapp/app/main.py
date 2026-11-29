@@ -5,7 +5,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from app.api.errors import AppError
-from app.api.routes import dashboard, pages, projects, tasks
+from app.api.routes import dashboard, etf, pages, projects, tasks
 from app.core.config import APP_DIR
 from app.db.connection import initialize_database
 
@@ -58,3 +58,4 @@ app.include_router(projects.router, prefix="/api/v1")
 app.include_router(tasks.router, prefix="/api/v1")
 app.include_router(dashboard.router, prefix="/api/v1")
 app.include_router(pages.router)
+app.include_router(etf.router)

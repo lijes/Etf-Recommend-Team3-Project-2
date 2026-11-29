@@ -14,6 +14,7 @@
 ## 기준 문서
 - V1 요구사항: `docs/etf-v1-requirements.md`
 - V2-A 요구사항(있는 경우): `docs/v2-a-requirements-v2.md`
+- V2-B 요구사항(있는 경우): `docs/v2-b-requirements-v2.md`
 - 팀 제공 V2 요구사항(있는 경우): [경로 또는 없음]
 - 다른 관련 자료: [경로 또는 없음]
 

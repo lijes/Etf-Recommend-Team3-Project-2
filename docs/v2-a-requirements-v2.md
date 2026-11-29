@@ -2,6 +2,8 @@
 
 문서 상태: 검토용 요구사항 초안 · 작성 범위: V2-A만 · 코드/DB/실행/API 검증: 미실행
 
+기준 자료 확인: V1은 `docs/etf-v1-requirements.md`. 기존 `docs/v2-a-requirements.md` 및 별도 팀 제공 V2 문서는 찾지 못했다. 작업 기준은 프로젝트 템플릿과 `prompts/01-requirements-v2.md`이며 V2-B는 별도 문서로 작성한다.
+
 ## 확인 질문과 진행 원칙
 
 | 질문 | 영향 | 답변 전 처리 |
