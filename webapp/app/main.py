@@ -19,7 +19,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title="Project Manager API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="ETF Insight and Project Manager API", version="0.1.0", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
 
 

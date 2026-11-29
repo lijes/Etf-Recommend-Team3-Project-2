@@ -1,4 +1,8 @@
-const API_BASE = "http://127.0.0.1:8000/api/v1";
+const requestedApiPort = new URLSearchParams(window.location.search).get("api_port") || "8000";
+const apiPort = /^\d{1,5}$/.test(requestedApiPort) && Number(requestedApiPort) > 0 && Number(requestedApiPort) <= 65535
+  ? requestedApiPort
+  : "8000";
+const API_BASE = `http://127.0.0.1:${apiPort}/api/v1`;
 
 const form = document.querySelector("#recommendation-form");
 const submitButton = document.querySelector("#submit-button");
@@ -78,7 +82,100 @@ function formatMetric(metric) {
   return metric.unit === "원" ? `${value}원` : `${value}${metric.unit}`;
 }
 
-function renderCandidate(candidate) {
+function formatLocalDateTime(value) {
+  const date = value ? new Date(value) : null;
+  return date && !Number.isNaN(date.valueOf())
+    ? new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(date)
+    : "확인 불가";
+}
+
+function appendNaverMarkup(parent, value) {
+  const parsed = new DOMParser().parseFromString(`<body>${value}</body>`, "text/html");
+  const appendNodes = (source, target) => {
+    for (const node of source.childNodes) {
+      if (node.nodeType === Node.TEXT_NODE) {
+        target.append(document.createTextNode(node.nodeValue || ""));
+      } else if (node.nodeType === Node.ELEMENT_NODE) {
+        if (["B", "STRONG"].includes(node.tagName)) {
+          const destination = document.createElement("strong");
+          target.append(destination);
+          appendNodes(node, destination);
+        } else {
+          // Parse in a detached document, then rebuild only text and safe emphasis nodes.
+          appendNodes(node, target);
+        }
+      }
+    }
+  };
+  appendNodes(parsed.body, parent);
+}
+
+function renderNews(newsPanel, resultId, candidate) {
+  const button = document.createElement("button");
+  button.className = "news-button";
+  button.type = "button";
+  button.textContent = "네이버 뉴스 검색";
+  const status = addText(newsPanel, "p", "news-status", "뉴스를 조회하지 않았습니다.");
+  const list = addText(newsPanel, "div", "news-list", "");
+  newsPanel.append(button);
+
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    button.textContent = "검색 중…";
+    status.textContent = "네이버 뉴스 검색결과를 불러오는 중입니다.";
+    list.replaceChildren();
+    try {
+      const path = `${API_BASE}/recommendations/${encodeURIComponent(resultId)}/candidates/${encodeURIComponent(candidate.etf_code)}/news`;
+      const response = await fetch(path, { headers: { Accept: "application/json" }, cache: "no-store" });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(validationMessage(body));
+      if (body.status === "no_results") {
+        status.textContent = `검색 결과 없음 · 서버 수신 ${formatLocalDateTime(body.received_at)}`;
+        return;
+      }
+
+      status.textContent = `네이버 검색결과 ${body.items.length}건 · 결과 생성 ${body.last_build_date || "확인 불가"} · 서버 수신 ${formatLocalDateTime(body.received_at)}`;
+      for (const item of body.items) {
+        const article = document.createElement("article");
+        article.className = "news-item";
+        const title = document.createElement("h4");
+        appendNaverMarkup(title, item.title);
+        article.append(title);
+        const date = document.createElement("time");
+        date.className = "news-date";
+        date.dateTime = item.pubDate;
+        date.textContent = item.pubDate;
+        article.append(date);
+        const description = document.createElement("p");
+        description.className = "news-description";
+        appendNaverMarkup(description, item.description);
+        article.append(description);
+
+        const links = document.createElement("div");
+        links.className = "news-links";
+        if (item.originallink) {
+          const original = addText(links, "a", "", "원문 보기");
+          original.href = item.originallink;
+          original.target = "_blank";
+          original.rel = "noopener noreferrer";
+        }
+        const naverLink = addText(links, "a", "", "네이버 뉴스 보기");
+        naverLink.href = item.link;
+        naverLink.target = "_blank";
+        naverLink.rel = "noopener noreferrer";
+        article.append(links);
+        list.append(article);
+      }
+    } catch (error) {
+      status.textContent = error.message || "뉴스 검색에 실패했습니다. 잠시 후 다시 시도해 주세요.";
+    } finally {
+      button.disabled = false;
+      button.textContent = "네이버 뉴스 다시 검색";
+    }
+  });
+}
+
+function renderCandidate(candidate, resultId) {
   const card = document.createElement("article");
   card.className = "candidate-card";
   const heading = document.createElement("div");
@@ -120,6 +217,13 @@ function renderCandidate(candidate) {
     filters.append(row);
   }
   card.append(filters);
+
+  const newsPanel = document.createElement("section");
+  newsPanel.className = "news-panel";
+  addText(newsPanel, "h4", "", "네이버 뉴스 검색결과");
+  addText(newsPanel, "p", "news-policy-note", "검색 결과를 제공된 순서와 내용으로 표시합니다. ETF와 기사의 직접 관련성 판정은 제공하지 않습니다.");
+  renderNews(newsPanel, resultId, candidate);
+  card.append(newsPanel);
   return card;
 }
 
@@ -157,7 +261,7 @@ function renderResult(result) {
       `종가 누락 관측 ${missingCloseCount}건(${affectedEtfCount}개 ETF): 해당 날짜만 계산에서 제외했으며 가격을 보간하지 않았습니다.`,
     );
   }
-  for (const candidate of result.candidates || []) candidateList.append(renderCandidate(candidate));
+  for (const candidate of result.candidates || []) candidateList.append(renderCandidate(candidate, result.result_id));
 }
 
 loadOptions();

@@ -1,5 +1,7 @@
 # 기능 구현 계획서 — V2-A 상품 직접 뉴스
 
+> **현 구현 범위 주의:** 이 문서의 상단 기능표는 최초 V2-A 목표(상품 직접 관련성 판정 및 직접 기사 최대 3개)를 위한 설계다. 현재 `backend/` 구현은 NAVER 검색결과 원문 목록을 후보 카드에 표시하는 부분 구현이며, 기사별 `direct/not_direct/insufficient`, 기간 필터, URL 중복 제거, 직접 기사 선별은 구현되지 않았다. 따라서 V2-A 요구사항 전체 완료로 판정하지 않는다. 공급자 이용 조건 검토에 따른 범위 변경은 별도 승인/변경 이력으로 확정되어야 한다.
+
 ## 1. 기준과 작업 경계
 
 | 항목 | 내용 |
@@ -98,3 +100,20 @@
 - 판정: **확인 필요**. 구현 순서, endpoint 후보, 오류 경계, T-ID 계획이 있으나 외부 provider/Decisions API와 실제 ETF 화면 연결은 미검증이다.
 - 문서 검토: 구현 전 검토 가능. 실행 검증: **미실행**(코드 변경·테스트·API 호출 없음).
 - 구현 시작 조건: 사전 차단 조건을 모두 확인하고 한 개 F-ID와 대응 T-ID를 명시한 별도 구현 요청.
+
+## 별도 webapp 상태 화면 작업 기록 (2026-11-29)
+
+아래 항목은 ETF Lens V1 앱이 아니라 별도 `webapp/` 상태 화면의 변경 기록이다. ETF V1 코드는 `backend/` 및 `frontend/`에 존재한다.
+
+- 초기 ETF 진입 화면(`/etf`), 처리 상태 API(`/api/etf/status`), 환경 키 유무(값 제외) 표시와 V1/V2-A/V2-B 요청 fail-closed 응답을 추가했다.
+- `webapp/.env.example`과 개인용 `webapp/.env`에 키 자리표시자를 만들었다. 현재 `.env` 값은 비어 있으며 키 값은 화면/API에 반환하지 않는다.
+- 뉴스 제공자/Decisions API adapter, V1 결과 조회·계산, 기사 검색·판정·선별은 **미구현**이며 T-21~32는 미실행이다. 실제 기사/추천 결과는 만들지 않는다.
+
+## ETF Lens V2-A 구현 기록 (2026-11-29)
+
+- V1 `RecommendationRepository.get_readonly()`을 추가해 기존 DB만 읽도록 하고, 결과 내 ETF 코드와 공식명을 확인한 뒤 후보별 GET 뉴스 경로에서 NAVER API HUB 검색을 수행하도록 연결했다. 뉴스 요청만으로 DB 파일/테이블을 만들지 않는다.
+- NAVER API HUB endpoint와 Client ID/Secret 헤더, 최대 3개·날짜순 조회, timeout, 키 미설정/인증/한도/연결/잘못된 응답 오류 처리를 구현했다.
+- 검색결과는 DB에 저장하지 않으며 AI로 보내지 않는다. UI는 네이버 검색결과 표시, 발행시각, 원문/NAVER 링크와 빈 결과/오류 상태를 카드에 표시한다. V1 카드 데이터를 수정하지 않는다.
+- `backend/.env.example`에 키 이름만 추가했다. 실제 자격증명은 입력·검증하지 않았다.
+- 테스트 스위트/뉴스 실 API는 실행하지 않았다. Backend는 `127.0.0.1:8001`, 정적 Frontend는 `127.0.0.1:5500`에서 실행 중이며 `/health`와 화면 GET은 HTTP 200을 확인했다. 이 확인은 T-21~32 뉴스 기능 검증으로 세지 않는다. 상세 상태는 [`v2-a-test-scenarios-v2.md`](v2-a-test-scenarios-v2.md)에 기록한다.
+- 다음: 사용자가 NAVER API HUB Client ID/Secret을 로컬 `backend/.env`에 설정하고, V1 KRX 실행 자격증명 및 생성된 결과 ID가 있으면 뉴스 endpoint를 실호출 검증한다.

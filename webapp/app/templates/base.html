@@ -11,12 +11,12 @@
   <body data-page="{{ page }}">
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="/" aria-label="플로우데스크 홈">
+        <a class="brand" href="/workspace" aria-label="플로우데스크 홈">
           <span class="brand-mark">f</span><span>flowdesk</span>
         </a>
         <div class="workspace-label">WORKSPACE</div>
         <nav class="main-nav" aria-label="주 메뉴">
-          <a href="/" class="nav-link {% if page == 'dashboard' %}active{% endif %}"><span class="nav-icon">◫</span>대시보드</a>
+          <a href="/workspace" class="nav-link {% if page == 'dashboard' %}active{% endif %}"><span class="nav-icon">◫</span>대시보드</a>
           <a href="/projects" class="nav-link {% if page == 'projects' %}active{% endif %}"><span class="nav-icon">▦</span>프로젝트</a>
           <a href="/tasks" class="nav-link {% if page == 'tasks' %}active{% endif %}"><span class="nav-icon">☷</span>작업</a>
           <a href="/schedule" class="nav-link {% if page == 'schedule' %}active{% endif %}"><span class="nav-icon">▤</span>일정</a>

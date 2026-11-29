@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Request
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from app.core.config import APP_DIR
 
@@ -16,7 +16,12 @@ def render(request: Request, page: str, title: str):
     )
 
 
-@router.get("/", response_class=HTMLResponse)
+@router.get("/")
+def home_page():
+    return RedirectResponse(url="/etf", status_code=307)
+
+
+@router.get("/workspace", response_class=HTMLResponse)
 def dashboard_page(request: Request):
     return render(request, "dashboard", "대시보드")
 

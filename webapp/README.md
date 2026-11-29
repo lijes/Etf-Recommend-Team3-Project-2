@@ -1,6 +1,6 @@
-# 프로젝트 관리 도구
+# 국내주식 ETF 후보 서비스 및 프로젝트 관리 도구
 
-FastAPI, Jinja2, SQLite로 만든 로컬 프로젝트 관리 MVP입니다. 브라우저에서 프로젝트와 작업을 입력하고 대시보드·일정 결과를 확인할 수 있습니다.
+FastAPI, Jinja2, SQLite 기반 로컬 웹앱입니다. 기본 주소는 ETF 서비스 화면으로 연결되고, 기존 프로젝트 관리 앱도 별도 경로로 유지합니다.
 
 ## 실행
 
@@ -15,7 +15,11 @@ py -m venv .venv
 
 `uvicorn[standard]`의 선택 패키지는 이 앱에서 사용하지 않으므로 기본 Uvicorn만 설치합니다. Python 3.15 환경에서도 별도 C++ 빌드 도구 없이 설치할 수 있습니다.
 
-웹 앱은 `http://127.0.0.1:8000`, Swagger 문서는 `http://127.0.0.1:8000/docs`입니다. 첫 페이지에서 전체 대시보드를 보고 왼쪽 메뉴로 프로젝트·작업·일정 화면을 엽니다. SQLite 파일은 첫 실행 시 `webapp/data/project_manager.db`에 생성됩니다. 다른 파일을 쓰려면 `.env.example`을 참고해 `.env`를 만들거나 실행 전에 `$env:DATABASE_PATH = 'D:\data\project_manager.db'`로 지정합니다. 상대 경로는 `webapp/` 기준입니다.
+웹 앱은 `http://127.0.0.1:8000` 또는 `/etf`, Swagger 문서는 `http://127.0.0.1:8000/docs`입니다. 프로젝트 관리 앱의 대시보드는 `/workspace`, 프로젝트·작업·일정은 기존 경로에서 열 수 있습니다. 프로젝트 관리 SQLite 파일은 첫 실행 시 `webapp/data/project_manager.db`에 생성됩니다.
+
+ETF 연결 상태 화면은 `GET /api/etf/status`를 사용합니다. 현재 KRX/뉴스/기업 자료 연결과 V1 추천 계산기가 구현되지 않아 추천 및 V2 분석 요청은 서버에서 차단됩니다. 준비되지 않은 데이터를 실제 추천으로 표시하지 않습니다.
+
+API 키는 브라우저에 입력하지 않습니다. `webapp/.env.example`의 이름을 참고해 개인 개발용 `webapp/.env`에 값을 입력하고 서버를 다시 시작합니다. status API와 화면은 키 값 대신 설정 여부만 표시합니다. 키 입력만으로 외부 API가 연동되거나 추천이 활성화되지는 않습니다. 실제 provider 명세·권한·요금·이용조건 검증과 연동 구현이 선행되어야 합니다.
 
 ## API 명세
 

@@ -56,5 +56,21 @@ def krx_field(name: str, default: str) -> str:
     return get_setting(f"KRX_FIELD_{name.upper()}", default)
 
 
+def naver_api_hub_key_id() -> str:
+    return get_setting("NAVER_API_HUB_KEY_ID")
+
+
+def naver_api_hub_key() -> str:
+    return get_setting("NAVER_API_HUB_KEY")
+
+
+def naver_news_timeout_seconds() -> float:
+    raw_value = get_setting("NAVER_NEWS_TIMEOUT_SECONDS", "10")
+    try:
+        return min(30.0, max(1.0, float(raw_value)))
+    except ValueError:
+        return 10.0
+
+
 def frontend_origin() -> str:
     return get_setting("FRONTEND_ORIGIN", "http://127.0.0.1:5500")

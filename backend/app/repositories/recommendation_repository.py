@@ -60,3 +60,18 @@ class RecommendationRepository:
         if row is None:
             return None
         return json.loads(row["response_json"])
+
+    def get_readonly(self, result_id: str) -> dict[str, Any] | None:
+        """Read an existing result without creating a database or schema."""
+        if not self.path.exists():
+            return None
+        database_uri = f"{self.path.resolve().as_uri()}?mode=ro"
+        with sqlite3.connect(database_uri, uri=True, timeout=10) as connection:
+            connection.row_factory = sqlite3.Row
+            row = connection.execute(
+                "SELECT response_json FROM recommendation_results WHERE result_id = ?",
+                (result_id,),
+            ).fetchone()
+        if row is None:
+            return None
+        return json.loads(row["response_json"])

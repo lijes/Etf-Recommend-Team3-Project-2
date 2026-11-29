@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.routes.news import router as news_router
 from app.api.routes.recommendations import router as recommendations_router
 from app.core.config import frontend_origin
 
@@ -15,6 +16,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(recommendations_router, prefix="/api/v1")
+app.include_router(news_router, prefix="/api/v1")
 
 
 @app.get("/health", tags=["system"])

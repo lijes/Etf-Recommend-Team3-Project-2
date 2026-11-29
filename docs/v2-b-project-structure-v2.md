@@ -2,41 +2,61 @@
 
 ## 1. 기준과 범위
 
-- 기준: [V2-B 요구사항](v2-b-requirements-v2.md), [기능 분해](v2-b-function-breakdown-v2.md), [MVP 계획](v2-b-mvp-plan-v2.md), [V1](etf-v1-requirements.md), [V2-A](v2-a-requirements-v2.md).
-- 작업 모드: **설계만**. 실제 폴더, 코드, DDL, API, 환경설정은 만들지 않는다.
-- 현재 웹앱은 `webapp/`의 FastAPI/Jinja2/SQLite 프로젝트 관리 앱이며 ETF route/table은 확인되지 않았다. 기존 `api/routes → schemas → services → repositories → db` 구조를 재사용할 수 있으나 프로젝트 관리 모듈과 데이터는 보존한다.
-- 기존 의존성은 FastAPI/Pydantic/Uvicorn/python-dotenv/Jinja2. 외부 HTTP/금융/모델 SDK는 공급자와 공식 명세 확인 전 추가하지 않는다.
+- 기준: [V2-B 요구사항](v2-b-requirements-v2.md), [기능 분해](v2-b-function-breakdown-v2.md), [MVP 계획](v2-b-mvp-plan-v2.md), [V1 요구사항](requirements-v1.md), [V1 API 명세](api-spec-v1.md), [V2-A API 명세](v2-a-api-spec-v2.md).
+- 작업 모드: **설계 정합화**. 실제 ETF V1/V2-A 애플리케이션 구조(`backend/` + `frontend/`)에 맞춰 모듈·계약 경계를 확정한다. 코드·DDL·외부 실호출은 승인된 단일 F-ID 구현 요청 시 생성한다.
+- 실제 ETF 애플리케이션 구조:
+  - `backend/`: FastAPI + Pydantic + Uvicorn + python-dotenv + Python 표준 라이브러리(`sqlite3`, `urllib`, `json`). 계층은 `api/routes → api/schemas → services → providers → repositories → core`.
+  - V1 결과 저장소: `backend/data/etf_lens.sqlite3` (`RecommendationRepository.get_readonly(result_id)`로 읽기 전용 조회 가능).
+  - V2-A 뉴스 연동: `backend/app/api/routes/news.py`, `backend/app/providers/naver_news_client.py` (`GET /api/v1/recommendations/{result_id}/candidates/{etf_code}/news`, 비저장 실시간 조회).
+  - `frontend/`: 별도 정적 서버(`http://127.0.0.1:5500`)의 Vanilla HTML/CSS/JS (`index.html`, `app.js`, `styles.css`).
+  - 루트 `webapp/`은 별도 프로젝트 관리 앱/상태 포털이므로 V2-B 구현 대상에서 제외하고 수정하지 않는다.
+- 기존 `backend/requirements.txt` 의존성은 `fastapi`, `pydantic`, `uvicorn[standard]`, `python-dotenv` 4종이다. 외부 HTTP/금융/모델 SDK는 공급자와 공식 명세 확인 전 추가하지 않는다.
 
 ## 2. 기능과 모듈
 
-| F-ID / R-ID | 모듈·파일 후보 | 책임 | 의존성 | T-ID |
+| F-ID / R-ID | 모듈·파일 후보 (`backend/` · `frontend/`) | 책임 | 의존성 | T-ID |
 |---|---|---|---|---|
-| V2B-F-01/R-33 | `app/etf/contracts/v1_result.py`, `v2a_result.py` | V1/V2-A read-only 연결 | 기존 결과 계약 | T-33 |
-| V2B-F-02~03/R-34~35 | `app/etf/integrations/holdings/`, `services/holdings_validation.py` | 공식 구성 수집, 기준일·중량·100% 대사 | 구성자료 접근/권리 | T-34,T-35 |
-| V2B-F-04~05/R-36~37 | `services/entity_resolution.py`, `services/asset_classification.py` | 기업 ID 및 비기업 유형 확정 | 공식 코드/분류표 | T-36,T-37 |
-| V2B-F-06/R-38 | `integrations/company_data/`, `services/metric_quality.py` | 지표 수집/출처·단위·기간 검증 | 승인된 출처/지표 정책 | T-38 |
-| V2B-F-07~08/R-39 | `integrations/news/`, `integrations/decisions/`, `services/company_relevance.py` | V2-A 공통 전처리 재사용, 기업 전용 검색/판정 | 공식 기업 ID, text scope 권한 | T-39 |
-| V2B-F-09/R-40 | `services/event_analysis.py` | 사건 묶기, 사실상태/정정/해소/상반 기사 | 입력 텍스트/모델 규칙 | T-40 |
-| V2B-F-10~12/R-41~42 | `services/risk_calculation.py`, `risk_policy.py` | 코드 계산·중복 위험 근거 제거 | 승인된 수식·버전 | T-41,T-42 |
-| V2B-F-13~15/R-43~46 | `services/eligibility.py`, `candidate_summary.py`, `api/routes/etf_risk.py`, schemas/template | 완전성 게이트, 추천/제외 UI | 모든 선행 데이터 | T-43~46 |
-| V2B-F-16~17/R-47~49 | `core/external_policy.py`, `repositories/risk_results.py`, contracts | 권한·예산·V1 격리·V3 전달 | 저장/보관 승인 | T-47~49 |
+| V2B-F-01/R-33 | `backend/app/services/etf_risk/v1_contract.py` | `RecommendationRepository.get_readonly()` 기반 V1 결과 read-only 검증 및 V2-A 독립 공존 | 기존 `RecommendationRepository` | T-33 |
+| V2B-F-02~03/R-34~35 | `backend/app/providers/holdings_client.py`, `backend/app/services/etf_risk/holdings_validation.py` | 공식 구성 수집, 기준일·비중·100% 대사 | 구성자료 접근/권리 | T-34,T-35 |
+| V2B-F-04~05/R-36~37 | `backend/app/services/etf_risk/entity_resolution.py`, `asset_classification.py` | 공식 기업 ID 및 비기업 자산 유형 확정 | 공식 코드/분류표 | T-36,T-37 |
+| V2B-F-06/R-38 | `backend/app/providers/company_data_client.py`, `backend/app/services/etf_risk/metric_quality.py` | 최신 정정 재무제표·필수 계정·기업 ID·기간·연결/별도·단위 품질 검증 | 승인된 출처/지표 정책 | 누락/불일치 기업·ETF 추천 제외 | T-38 |
+| V2B-F-07~08/R-39 | `backend/app/providers/company_news_client.py`, `decisions_client.py`, `backend/app/services/etf_risk/company_relevance.py` | 기사에서 확인한 기업 식별정보를 공식 편입 기업 ID와 대조하고, 통과 기사만 기업 전용 검색/쌍별 판정·목록·근거에 연결 | 공식 기업 ID, text scope 권한 | 식별 불가 기사는 제외, 필수 판정 미완료는 후보 제외 | T-39 |
+| V2B-F-09/R-40 | `backend/app/services/etf_risk/event_analysis.py` | 사건 묶기, 사실상태/정정/해소/상반 기사 분리 | 입력 텍스트/모델 규칙 | T-40 |
+| V2B-F-10~12/R-41~42 | `backend/app/services/etf_risk/risk_policy.py`, `risk_calculation.py` | 코드 기반 결정적 위험 계산·중복 위험 근거 제거 | 승인된 수식·버전 | T-41,T-42 |
+| V2B-F-13~15/R-43~46 | `backend/app/services/etf_risk/eligibility.py`, `candidate_summary.py`, `backend/app/api/routes/etf_risk.py`, `backend/app/api/schemas/etf_risk.py`, `frontend/{index.html,app.js,styles.css}` | 100% 완전성 게이트, 추천/제외 분리 API 및 정적 UI 패널 | 모든 선행 데이터 | T-43~46 |
+| V2B-F-16~17/R-47~49 | `backend/app/core/config.py`, `backend/app/repositories/risk_repository.py`, `backend/app/services/etf_risk/contracts.py` | 권한·호출예산·V1/V2-A 장애 격리·V3 전달 계약 | 저장/보관 정책 승인 | T-47~49 |
+| V2B-F-18/R-50 | `backend/app/providers/company_stock_price_client.py`, `backend/app/services/etf_risk/stock_warning.py` | 기준일 주가와 검증 재무제표의 가치평가 비교, 주식별 경고 상태 및 근거 생성 | 승인된 KRX 가격자료·D-31 정책 | 정책/기준일 불일치면 경고 미산출 및 후보 차단 | T-50 |
 
 ## 3. 제안 폴더/파일 트리
 
-다음은 구현 단계용 후보 위치이며 실제 생성하지 않았다.
+다음은 실제 V1/V2-A 구조(`backend/` + `frontend/`)에 맞춘 V2-B 확장 후보 위치이며 아직 생성하지 않았다.
 
 ```text
-webapp/app/
-  api/routes/etf_risk.py
-  api/schemas/etf_risk.py
-  etf/
-    contracts/{v1_result.py,v2a_result.py,risk_result.py}
-    integrations/
-      holdings/{base.py,provider_adapter.py}
-      company_data/{base.py,provider_adapter.py}
-      news/{base.py,provider_adapter.py}
-      decisions/{base.py,provider_adapter.py}
-    services/
+backend/app/
+  main.py                                # 기존 /api/v1 유지 + /api/v2 라우터 마운트
+  core/
+    config.py                            # 기존 backend/.env 로딩 + V2-B 설정 헬퍼 추가
+  api/
+    routes/
+      recommendations.py                 # 기존 V1 (무수정)
+      news.py                            # 기존 V2-A (무수정)
+      etf_risk.py                        # 신규 V2-B 라우터
+    schemas/
+      etf_risk.py                        # 신규 V2-B 요청/응답/진단 스키마
+  providers/
+    krx_client.py                        # 기존 V1 (무수정)
+    naver_news_client.py                 # 기존 V2-A (무수정)
+    holdings_client.py                   # 신규 공식 편입내역 provider 인터페이스
+    company_data_client.py               # 신규 기업 지표 provider 인터페이스
+    company_stock_price_client.py        # 신규 기업 주가 provider (승인된 KRX 명세 후)
+    company_news_client.py               # 신규 기업 전용 뉴스 provider 인터페이스
+    decisions_client.py                  # 신규 기업-기사 판정 provider 인터페이스
+  repositories/
+    recommendation_repository.py         # 기존 V1 (get_readonly 읽기 전용 재사용)
+    risk_repository.py                   # 신규 V2-B 실행결과 저장소 (저장 정책 승인 후)
+  services/
+    etf_risk/
+      v1_contract.py
       holdings_validation.py
       entity_resolution.py
       asset_classification.py
@@ -45,14 +65,17 @@ webapp/app/
       event_analysis.py
       risk_policy.py
       risk_calculation.py
+      stock_warning.py                    # 주식별 가격-재무자료 경고 계산
       eligibility.py
       candidate_summary.py
-    repositories/risk_results.py
-  templates/etf_risk_results.html
-  static/js/etf_risk.js
+      contracts.py
+frontend/
+  index.html                             # 기존 V1/V2-A 유지 + V2-B 추천/제외 분리 섹션
+  app.js                                 # 기존 V1/V2-A 호출 유지 + V2-B 실행/진단 렌더링
+  styles.css                             # V2-B 추천/제외 진단 스타일
 ```
 
-V2-A의 뉴스 검색·문자/URL/기간 처리 추상 기능은 재사용할 수 있지만 상품 ID용 query/판정 질문을 기업 ID용으로 재사용하지 않는다. 별도 adapter만 실제 제공자 확정 후 둔다. 모델용 별도 agent 런타임/SDK는 필요성과 권한 확인 전 설계에 넣지 않는다.
+V2-A의 `naver_news_client.py`의 안전한 HTTP/timeout/오류 변환 패턴은 참고할 수 있지만, 상품명 전용 검색과 기업 전용 검색/판정 질문은 분리한다. 실제 provider 구현체는 공식 명세·권한 확정 후 연결하며, 별도 agent 런타임/SDK는 필요성과 권한 확인 전 추가하지 않는다.
 
 ## 4. 데이터/API 계약
 
@@ -80,10 +103,11 @@ V2-A의 뉴스 검색·문자/URL/기간 처리 추상 기능은 재사용할 �
 
 | 항목 | 설계 |
 |---|---|
-| 환경 변수 후보 | `HOLDINGS_PROVIDER_*`, `COMPANY_DATA_PROVIDER_*`, `NEWS_PROVIDER_*`, `DECISIONS_API_*`, `V2B_*_LIMIT`; 실제 키/기본값 금지 |
-| DB | 현재 SQLite는 프로젝트 관리 데이터 사용 중. ETF 결과는 별도 ETF DB 또는 격리 테이블 중 하나를 승인 후 선택. 기존 `schema.sql`에 덮어 쓰지 않음 |
-| 의존성 | 기존 Pydantic/FastAPI 활용 가능. HTTP/모델 SDK는 provider 확정 후 추가 결정 |
-| 고정자료 검증 | T-33~49: official holdings, weight sum, identity, metric units, event evidence, scores, incomplete exclusion, V1 preservation |
+| 환경 변수 (`backend/.env`) | 기존 `ETF_LENS_DATABASE_PATH`, `FRONTEND_ORIGIN` 재사용 + 신규 후보 `HOLDINGS_PROVIDER_*`, `COMPANY_DATA_PROVIDER_*`, `DECISIONS_API_*`, `V2B_*_LIMIT` (`backend/.env.example`에는 자리표시자만) |
+| DB | V1 SQLite(`backend/data/etf_lens.sqlite3`)의 `recommendation_results`는 `RecommendationRepository.get_readonly()`로만 읽는다. V2-B 결과 테이블 또는 별도 SQLite 분리는 보관 정책 승인 후 확정하며 V1 테이블 스키마를 수정하지 않는다. |
+| 의존성 | 기존 `backend/requirements.txt`(`fastapi`, `pydantic`, `uvicorn[standard]`, `python-dotenv`) + Python 표준 라이브러리(`sqlite3`, `urllib`, `json`) 우선 활용. 외부 SDK는 provider 확정 후 추가 결정 |
+| 실행 방식 | Backend: `cd backend` 후 `python -m uvicorn app.main:app --reload` (`http://127.0.0.1:8000`) · Frontend: `cd frontend` 후 `python -m http.server 5500 --bind 127.0.0.1` (`http://127.0.0.1:5500`) |
+| 고정자료 검증 | T-33~50: official holdings, weight sum, identity, financial data, company-news evidence, event evidence, scores, incomplete exclusion, stock warning, V1/V2-A preservation |
 | 실 API 검증 | 미실행. 출처 권한·이용조건·API 필드 확인 뒤 승인된 제한 테스트 필요 |
 
 ## R/F/MVP/API/DB/T 추적
@@ -95,6 +119,7 @@ V2-A의 뉴스 검색·문자/URL/기간 처리 추상 기능은 재사용할 �
 | R-41~42 | V2B-F-10~12 | 점수/중복 위험 계산 | risk_policy/calculation | T-41,T-42 |
 | R-43~46 | V2B-F-13~15 | 완전성 게이트/화면 | eligibility/candidate summary/API | T-43~46 |
 | R-47~49 | V2B-F-16~17 | 보안·장애격리·V3 | external policy/repository/contracts | T-47~49 |
+| R-50 | V2B-F-18 | 주식별 가격-재무 경고 | company stock price client/stock warning | T-50 |
 
 ## 확인 필요 사항과 단계 판정
 
@@ -105,6 +130,6 @@ V2-A의 뉴스 검색·문자/URL/기간 처리 추상 기능은 재사용할 �
 | 전체 분석 호출량·시간/비용 | API 담당, 공급자 확정 및 표본 프로파일링 후 | 실시간 동기/비동기 처리 선택 |
 | 위험 정책/버전 관리 담당 | 도메인 담당, 계산 구현 전 | 위험점수/추천 차단 |
 
-- 판정: **확인 필요**. 기존 계층/SQLite 사용을 확인했고 별도 ETF module 경계를 제안했으나 공식 연동/위험 정책 계약은 미확정이다.
-- 실행 검증: 미실행(설계만, 파일/DB 생성 없음).
-- 다음 단계: 한 번에 하나의 승인된 F-ID를 구현 대상으로 지정한다.
+- 판정: **확인 필요(구조 정합화 완료)**. 실제 V1/V2-A 애플리케이션(`backend/` FastAPI/SQLite + `frontend/` 정적 UI) 기준으로 모듈·저장소·실행 경계를 정합화했으나, 공식 편입/기업지표/판정 연동 계약과 위험 계산 정책(D-19~D-31)은 미확정이다.
+- 실행 검증: 미실행(설계 정합화만, V2-B 코드/DB 파일 생성 없음).
+- 다음 단계: `backend/`에서 한 번에 하나의 승인된 F-ID(권장 시작: `V2B-F-01` V1 읽기 전용 연결 + 고정 fixture 계약 검증 또는 `V2B-F-02~05` 구성/비중/분류 코어)를 지정해 구현에 착수한다.
